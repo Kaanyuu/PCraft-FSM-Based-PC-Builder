@@ -70,7 +70,7 @@ export function Header({
           className="hidden h-6 w-px bg-border sm:block"
         />
         <span className="hidden text-[10px] font-semibold tracking-[0.2em] text-muted-foreground uppercase sm:block">
-          PC Builder
+          FSM-Based PC Builder
         </span>
 
         {/* Build status + clear */}

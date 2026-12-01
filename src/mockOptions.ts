@@ -25,6 +25,12 @@ export const MOCK_OPTIONS: Record<Category, PartOption[]> = {
       specs: "4 cores · 58 W",
       price: 4600,
     },
+    {
+      id: "i5-12100f",
+      name: "Intel Core i5-12100F",
+      specs: "4 cores · 58 W",
+      price: 4600,
+    },
   ],
   mobo: [
     {

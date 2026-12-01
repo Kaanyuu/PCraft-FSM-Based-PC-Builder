@@ -30,56 +30,65 @@ interface PartCardProps {
 
 function PartCard({ option, Icon, selected, onToggle }: PartCardProps) {
   return (
-    <li>
+    <li className="flex">
       <button
         type="button"
         aria-pressed={selected}
         onClick={onToggle}
         className={cn(
-          "group flex w-full items-center gap-3 rounded-xl border p-3 text-left outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring motion-reduce:transition-none sm:gap-4 sm:p-3.5",
+          "group flex aspect-square w-full flex-col justify-between rounded-xl border p-3 text-left outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring motion-reduce:transition-none sm:p-4",
           selected
             ? "border-primary bg-accent"
             : "border-border bg-card hover:border-primary/40 hover:bg-accent/50",
         )}
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            "grid size-12 shrink-0 place-items-center rounded-lg border sm:size-14",
-            selected
-              ? "border-primary/30 bg-card text-primary"
-              : "border-border bg-muted text-muted-foreground",
-          )}
-        >
-          <Icon className="size-6" strokeWidth={1.5} />
+        {/* Top row: icon on the left, selected indicator on the right */}
+        <span className="flex w-full items-start justify-between">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "grid size-11 place-items-center rounded-lg border sm:size-12",
+              selected
+                ? "border-primary/30 bg-card text-primary"
+                : "border-border bg-muted text-muted-foreground",
+            )}
+          >
+            <Icon className="size-5 sm:size-6" strokeWidth={1.5} />
+          </span>
+
+          <span
+            aria-hidden="true"
+            className={cn(
+              "grid size-6 place-items-center rounded-full border transition-colors motion-reduce:transition-none",
+              selected
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border text-muted-foreground group-hover:border-primary/50 group-hover:text-primary",
+            )}
+          >
+            {selected ? (
+              <Check className="size-3.5" />
+            ) : (
+              <Plus className="size-3.5" />
+            )}
+          </span>
         </span>
 
-        <span className="min-w-0 flex-1">
+        {/* Bottom: tag, name, specs, price */}
+        <span className="mt-3 block min-w-0">
           {option.tag && (
             <span className="block text-[10px] font-bold tracking-[0.14em] text-primary uppercase">
               {option.tag}
             </span>
           )}
-          <span className="block truncate text-sm font-semibold text-foreground">
+          <span className="line-clamp-2 block text-sm leading-snug font-semibold text-foreground">
             {option.name}
           </span>
-          <span className="block truncate text-xs text-muted-foreground">{option.specs}</span>
-        </span>
-
-        <span className="text-sm font-semibold text-foreground tabular-nums">
-          {formatPrice(option.price)}
-        </span>
-
-        <span
-          aria-hidden="true"
-          className={cn(
-            "grid size-7 shrink-0 place-items-center rounded-full border transition-colors motion-reduce:transition-none",
-            selected
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-border text-muted-foreground group-hover:border-primary/50 group-hover:text-primary",
-          )}
-        >
-          {selected ? <Check className="size-4" /> : <Plus className="size-4" />}
+          <span className="mt-0.5 block truncate text-[11px] text-muted-foreground sm:text-xs">
+            {option.specs}
+          </span>
+          <span className="mt-2 block text-sm font-semibold text-foreground tabular-nums">
+            {formatPrice(option.price)}
+          </span>
         </span>
       </button>
     </li>
@@ -128,9 +137,11 @@ export function ComponentPanel({
       </label>
 
       {options.length === 0 ? (
-        <p className="mt-8 text-center text-sm text-muted-foreground">No parts found.</p>
+        <p className="mt-8 text-center text-sm text-muted-foreground">
+          No parts found.
+        </p>
       ) : (
-        <ul className="mt-5 flex flex-col gap-3">
+        <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {options.map((option) => (
             <PartCard
               key={option.id}
@@ -145,4 +156,3 @@ export function ComponentPanel({
     </section>
   );
 }
-// To DO: Wiring to the actual dataset and search functionality is pending. The current implementation is UI only, with options passed in as props and the search box not yet connected to any logic.

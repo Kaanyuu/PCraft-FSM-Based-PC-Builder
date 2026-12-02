@@ -14,7 +14,6 @@ import type {
 // PSU must supply at least (total estimated watts) x 1.2
 export const PSU_HEADROOM = 1.2;
 
-// Estimated draw of the motherboard 
 export const MOBO_BASE_WATTS = 50;
 
 // ---------- Pairing rules ----------
@@ -76,6 +75,26 @@ export function totalPrice(build: Build): number {
     build.ownsCase ? null : build.case,
   ];
   return parts.reduce((sum, p) => sum + (p ? p.price : 0), 0);
+}
+
+// ---------- Build progress for Header and Nav ----------
+
+// Which of the 7 slots are filled. The case slot also counts when the user owns a case.
+export function filledCategories(build: Build): Record<Category, boolean> {
+  return {
+    cpu: build.cpu !== null,
+    mobo: build.mobo !== null,
+    ram: build.ram !== null,
+    storage: build.storage !== null,
+    gpu: build.gpu !== null,
+    psu: build.psu !== null,
+    case: build.case !== null || build.ownsCase,
+  };
+}
+
+// How many of the 7 slots are filled.
+export function selectedCount(build: Build): number {
+  return Object.values(filledCategories(build)).filter(Boolean).length;
 }
 
 // ---------- Catalog filtering (used by the Moore machine) ----------

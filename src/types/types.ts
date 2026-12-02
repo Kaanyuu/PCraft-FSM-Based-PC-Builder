@@ -63,7 +63,7 @@ export interface Case extends Base {
     formFactors: FormFactor[];
 }
 
-interface PartMap {
+export interface PartMap {
     cpu: Cpu;
     mobo: Mobo;
     ram: Ram;

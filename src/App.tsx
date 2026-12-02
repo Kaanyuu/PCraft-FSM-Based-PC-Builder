@@ -1,41 +1,38 @@
-import { Header } from "@/Header.tsx";
-import { CategoryNav } from "./CategoryNav";
-import { ComponentPanel } from "./ComponentPanel";
-import { BuildSummary } from "./BuildSummary";
-import { MOCK_OPTIONS } from "@/mockOptions";
-import type { PartOption } from "./partOption";
 import { useState } from "react";
-import { type Category } from "./types/types";
 
-type Selection = Partial<Record<Category, PartOption>>;
+import { Header } from "@/Header.tsx";
+import { CategoryNav } from "@/CategoryNav.tsx";
+import { ComponentPanel } from "@/ComponentPanel.tsx";
+import { BuildSummary } from "@/BuildSummary.tsx";
+import { filledCategories, selectedCount } from "@/types/rules.ts";
+import { OPTIONS, findPart, buildToSelection } from "@/catalogOptions.ts";
+import type { PartOption } from "@/partOption.ts";
+import { EMPTY_BUILD, type Build, type Category } from "@/types/types.ts";
 
 function App() {
   const [active, setActive] = useState<Category>("cpu");
-  const [selection, setSelection] = useState<Selection>({});
+  const [build, setBuild] = useState<Build>(EMPTY_BUILD);
 
-  // Clicking the selected card removes it; clicking another card replaces it.
   const toggle = (option: PartOption) =>
-    setSelection((prev) => {
+    setBuild((prev) => {
       if (prev[active]?.id === option.id) {
-        const next = { ...prev };
-        delete next[active];
-        return next;
+        return { ...prev, [active]: null } as Build;
       }
-      return { ...prev, [active]: option };
+      const part = findPart(active, option.id);
+      return part ? ({ ...prev, [active]: part } as Build) : prev;
     });
 
   return (
     <>
       <Header
-        //Placeholders only
-        selectedCount={0}
-        onClearBuild={() => {}}
+        selectedCount={selectedCount(build)}
+        onClearBuild={() => setBuild(EMPTY_BUILD)}
       />
 
       <CategoryNav
         //Placeholders only
         active={active}
-        filled={0 as unknown as Record<Category, boolean>}
+        filled={filledCategories(build)}
         onSelect={setActive}
       />
 
@@ -43,12 +40,12 @@ function App() {
         <div className="grid overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-2">
           <ComponentPanel
             category={active}
-            options={MOCK_OPTIONS[active]}
-            selectedId={selection[active]?.id ?? null}
+            options={OPTIONS[active]}
+            selectedId={build[active]?.id ?? null}
             onToggle={toggle}
           />
           <BuildSummary
-            selection={selection}
+            selection={buildToSelection(build)}
             active={active}
             onSelectCategory={setActive}
           />

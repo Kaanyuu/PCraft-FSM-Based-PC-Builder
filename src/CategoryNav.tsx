@@ -1,7 +1,3 @@
-// src/components/CategoryNav.tsx
-// Presentational stepper: which category is open, and which already have a part.
-// Selection state lives in the parent; this component only reports clicks.
-
 import { CATEGORY_META } from "@/constants/categoryMeta";
 import type { Category } from "@/types/types";
 import { cn } from "@/lib/utils";

@@ -138,7 +138,9 @@ export function ComponentPanel({
 
       {options.length === 0 ? (
         <p className="mt-8 text-center text-sm text-muted-foreground">
-          No parts found.
+          {searchValue
+            ? `No parts match “${searchValue}”.`
+            : "No compatible parts for your current build. Try changing another part."}
         </p>
       ) : (
         <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">

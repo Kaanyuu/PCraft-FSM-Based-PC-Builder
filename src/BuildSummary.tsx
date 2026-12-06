@@ -1,29 +1,49 @@
-import type { Category } from "@/types/types.ts";
-import { formatPrice } from "@/formatPrice.ts";
+import { ArrowRight } from "lucide-react";
+import type { Category } from "@/types/types";
+import type { MealyOutput } from "@/machines/mealy";
+import { Button } from "@/components/ui/button";
+import { formatPrice } from "@/formatPrice";
 import { cn } from "@/lib/utils";
 import { CATEGORY_META } from "@/constants/categoryMeta";
-import type { PartOption } from "@/partOption";
+import type { PartOption } from "./partOption";
 
 interface BuildSummaryProps {
   selection: Partial<Record<Category, PartOption>>;
   active: Category;
   onSelectCategory: (category: Category) => void;
+  /** Output of the Mealy machine after the latest change. */
+  power: MealyOutput;
+  /** Pass this once a valid build exists; until then the button stays disabled. */
+  onQuotation?: () => void;
+}
+
+function psuMessage(power: MealyOutput): string {
+  if (power.totalWatts === 0) return "Add parts to estimate power";
+  const need = `${power.requiredPsuWatts} W`;
+  switch (power.psuStatus) {
+    case "none":
+      return `Recommended PSU: ${need} or more`;
+    case "ok":
+      return `PSU OK · ${need} needed`;
+    case "low":
+      return `PSU too low · needs ${need}`;
+  }
 }
 
 export function BuildSummary({
   selection,
   active,
   onSelectCategory,
+  power,
+  onQuotation,
 }: BuildSummaryProps) {
   const selectedCount = CATEGORY_META.filter((c) => selection[c.id]).length;
-
-  // Right panel: one row per category showing the chosen part, or "Choose a component".
-  // Clicking a row jumps to that category. No picture and no total for now.
+  const delta = power.wattsDelta;
 
   return (
     <section
       aria-labelledby="build-summary-title"
-      className="border-t border-border bg-muted/40 p-5 sm:p-8 lg:border-t-0 lg:border-l"
+      className="flex flex-col border-t border-border bg-muted/40 p-5 sm:p-8 lg:border-t-0 lg:border-l"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
@@ -100,6 +120,54 @@ export function BuildSummary({
           );
         })}
       </ul>
+
+      {/* Footer: live power draw, then the quotation button at the far right */}
+      <div className="mt-auto flex flex-wrap items-center justify-end gap-x-8 gap-y-4 pt-8">
+        <div className="text-right" role="status" aria-live="polite">
+          <p className="text-[10px] font-bold tracking-[0.18em] text-primary uppercase">
+            Estimated power
+          </p>
+          <p className="mt-1 flex items-baseline justify-end gap-1.5">
+            <span className="font-display text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
+              {power.totalWatts}
+            </span>
+            <span className="text-sm font-semibold text-muted-foreground">
+              W
+            </span>
+            {delta !== 0 && (
+              <span
+                className={cn(
+                  "ml-1 text-xs font-semibold tabular-nums",
+                  delta > 0 ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                {delta > 0 ? "+" : "−"}
+                {Math.abs(delta)} W
+              </span>
+            )}
+          </p>
+          <p
+            className={cn(
+              "mt-1 text-[11px]",
+              power.psuStatus === "low"
+                ? "font-semibold text-destructive"
+                : "text-muted-foreground",
+            )}
+          >
+            {psuMessage(power)}
+          </p>
+        </div>
+
+        <Button
+          size="lg"
+          disabled={!onQuotation}
+          onClick={onQuotation}
+          className="gap-2 px-5"
+        >
+          Get quotation
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Button>
+      </div>
     </section>
   );
 }

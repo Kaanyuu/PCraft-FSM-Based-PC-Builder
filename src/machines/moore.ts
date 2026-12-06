@@ -1,5 +1,4 @@
-// src/machines/moore.ts
-// Moore machine for catalog search + compatibility filtering. No React imports.
+// Moore machine for catalog search + compatibility filtering.
 //
 // Formal definition (one machine per category):
 //   Q  = nodes of a prefix trie built from the catalog, plus a dead state (no part matches)
@@ -64,7 +63,6 @@ function addPart(root: TrieNode, id: string, rawText: string): void {
 /* ---------- What each part can be searched by ---------- */
 
 const SEARCH_TEXT: { [C in Category]: (part: PartMap[C]) => string } = {
-  // "intel i3 intel core i3-12100f": lets Intel -> i -> 3 work as a typed path
   cpu: (p) => `${p.brand} ${p.family} ${p.name}`,
   mobo: (p) => `${p.name} ${p.chipset} ${p.socket} ${p.ramType} ${p.formFactor}`,
   ram: (p) => `${p.name} ${p.type} ${p.capacityGB}gb`,

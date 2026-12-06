@@ -4,20 +4,26 @@ import { ComponentPanel } from "@/ComponentPanel";
 import { BuildSummary } from "@/BuildSummary";
 import { findPart, buildToSelection, toOption } from "@/catalogOptions";
 import type { PartOption } from "@/partOption";
-import { EMPTY_BUILD, type Build, type Category } from "@/types/types";
-import { CATALOG } from "@/types/catalog.types";
+import { useMemo, useState } from "react";
+import type { Category } from "@/types/types";
+import { CATALOG } from "@/types/catalog.types.ts";
 import { filledCategories, selectedCount } from "@/types/rules";
 import { createMooreMachine } from "@/machines/moore";
+import { MEALY_START, mealyStep, type MealyInput } from "@/machines/mealy";
 
-import { useMemo, useState } from "react";
-
-// One machine instance for the whole app (the trie is built once from the catalog).
+// One Moore machine for the whole app (its search trie is built once from the catalog).
 const moore = createMooreMachine(CATALOG);
 
 function App() {
   const [active, setActive] = useState<Category>("cpu");
   const [query, setQuery] = useState("");
-  const [build, setBuild] = useState<Build>(EMPTY_BUILD);
+
+  // Mealy machine: its state holds the build, and every transition also produces
+  // the live power output. This is the single source of truth for the build.
+  const [mealy, setMealy] = useState(MEALY_START);
+  const build = mealy.state.build;
+  const send = (input: MealyInput) =>
+    setMealy((prev) => mealyStep(prev.state, input));
 
   // Switching category resets the search, like the Moore machine's SET_CATEGORY input.
   const selectCategory = (category: Category) => {
@@ -35,21 +41,20 @@ function App() {
   );
 
   // Clicking the selected card removes it; clicking another card replaces it.
-  // (The `as Build` casts go away once the reducer/machines take over.)
-  const toggle = (option: PartOption) =>
-    setBuild((prev) => {
-      if (prev[active]?.id === option.id) {
-        return { ...prev, [active]: null } as Build;
-      }
-      const part = findPart(active, option.id);
-      return part ? ({ ...prev, [active]: part } as Build) : prev;
-    });
+  const toggle = (option: PartOption) => {
+    if (build[active]?.id === option.id) {
+      send({ type: "REMOVE", category: active });
+      return;
+    }
+    const part = findPart(active, option.id);
+    if (part) send({ type: "SELECT", category: active, part });
+  };
 
   return (
     <>
       <Header
         selectedCount={selectedCount(build)}
-        onClearBuild={() => setBuild(EMPTY_BUILD)}
+        onClearBuild={() => send({ type: "CLEAR" })}
       />
 
       <CategoryNav
@@ -72,6 +77,8 @@ function App() {
             selection={buildToSelection(build)}
             active={active}
             onSelectCategory={selectCategory}
+            power={mealy.output}
+            // TO DO: DFA validation implementation for quotation button
           />
         </div>
       </main>

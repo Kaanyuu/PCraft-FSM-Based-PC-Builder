@@ -1,11 +1,12 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, TriangleAlert } from "lucide-react";
 import type { Category } from "@/types/types";
+import type { DfaIssue } from "@/machines/dfa";
 import type { MealyOutput } from "@/machines/mealy";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/formatPrice";
 import { cn } from "@/lib/utils";
 import { CATEGORY_META } from "@/constants/categoryMeta";
-import type { PartOption } from "./partOption";
+import type { PartOption } from "@/partOption";
 
 interface BuildSummaryProps {
   selection: Partial<Record<Category, PartOption>>;
@@ -13,6 +14,10 @@ interface BuildSummaryProps {
   onSelectCategory: (category: Category) => void;
   /** Output of the Mealy machine after the latest change. */
   power: MealyOutput;
+  /** DFA verdict: true when the build is complete and compatible. */
+  valid: boolean;
+  /** What the DFA found missing or in conflict (empty when valid). */
+  issues: DfaIssue[];
   /** Pass this once a valid build exists; until then the button stays disabled. */
   onQuotation?: () => void;
 }
@@ -30,11 +35,60 @@ function psuMessage(power: MealyOutput): string {
   }
 }
 
+function BuildStatus({
+  valid,
+  issues,
+}: {
+  valid: boolean;
+  issues: DfaIssue[];
+}) {
+  if (valid) {
+    return (
+      <p
+        role="status"
+        className="mt-6 flex items-center gap-2 text-xs font-semibold text-primary"
+      >
+        <Check className="size-4 shrink-0" aria-hidden="true" />
+        Build is valid and ready for a quotation.
+      </p>
+    );
+  }
+
+  const conflicts = issues.filter((i) => i.kind === "conflict");
+  const missing = issues.filter((i) => i.kind === "missing");
+  const missingLabels = missing.map(
+    (i) => CATEGORY_META.find((c) => c.id === i.category)!.label,
+  );
+  const gpuIssue = missing.find((i) => i.symbol === "GPU_NONE");
+
+  return (
+    <div role="status" className="mt-6 space-y-1.5 text-xs">
+      {conflicts.map((issue) => (
+        <p
+          key={issue.symbol}
+          className="flex items-start gap-2 font-semibold text-destructive"
+        >
+          <TriangleAlert className="mt-px size-4 shrink-0" aria-hidden="true" />
+          {issue.message}
+        </p>
+      ))}
+      {missing.length > 0 && (
+        <p className="text-muted-foreground">
+          Still needed: {missingLabels.join(", ")}
+        </p>
+      )}
+      {gpuIssue && <p className="text-muted-foreground">{gpuIssue.message}</p>}
+    </div>
+  );
+}
+
 export function BuildSummary({
   selection,
   active,
   onSelectCategory,
   power,
+  valid,
+  issues,
   onQuotation,
 }: BuildSummaryProps) {
   const selectedCount = CATEGORY_META.filter((c) => selection[c.id]).length;
@@ -120,6 +174,8 @@ export function BuildSummary({
           );
         })}
       </ul>
+
+      <BuildStatus valid={valid} issues={issues} />
 
       {/* Footer: live power draw, then the quotation button at the far right */}
       <div className="mt-auto flex flex-wrap items-center justify-end gap-x-8 gap-y-4 pt-8">

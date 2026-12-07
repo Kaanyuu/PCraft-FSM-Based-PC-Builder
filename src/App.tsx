@@ -5,11 +5,12 @@ import { BuildSummary } from "@/BuildSummary";
 import { findPart, buildToSelection, toOption } from "@/catalogOptions";
 import type { PartOption } from "@/partOption";
 import { useMemo, useState } from "react";
-import type { Category } from "@/types/types";
-import { CATALOG } from "@/types/catalog.types.ts";
+import type { Category } from "./types/types";
+import { CATALOG } from "@/types/catalog.types";
 import { filledCategories, selectedCount } from "@/types/rules";
 import { createMooreMachine } from "@/machines/moore";
 import { MEALY_START, mealyStep, type MealyInput } from "@/machines/mealy";
+import { validateBuild } from "@/machines/dfa";
 
 // One Moore machine for the whole app (its search trie is built once from the catalog).
 const moore = createMooreMachine(CATALOG);
@@ -24,6 +25,10 @@ function App() {
   const build = mealy.state.build;
   const send = (input: MealyInput) =>
     setMealy((prev) => mealyStep(prev.state, input));
+
+  // DFA: reads the build as a fixed input string and accepts only a complete,
+  // compatible build. It gates the quotation button.
+  const dfa = useMemo(() => validateBuild(build), [build]);
 
   // Switching category resets the search, like the Moore machine's SET_CATEGORY input.
   const selectCategory = (category: Category) => {
@@ -49,6 +54,9 @@ function App() {
     const part = findPart(active, option.id);
     if (part) send({ type: "SELECT", category: active, part });
   };
+
+  // TODO: open the quotation view. The button only enables when the DFA accepts the build.
+  const openQuotation = () => {};
 
   return (
     <>
@@ -78,7 +86,9 @@ function App() {
             active={active}
             onSelectCategory={selectCategory}
             power={mealy.output}
-            // TO DO: DFA validation implementation for quotation button
+            valid={dfa.valid}
+            issues={dfa.issues}
+            onQuotation={dfa.valid ? openQuotation : undefined}
           />
         </div>
       </main>

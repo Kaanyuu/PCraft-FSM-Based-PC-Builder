@@ -1,7 +1,5 @@
 // Sample dataset: 5 parts per category.
-// Prices are approximate PHP placeholders; TDP values are estimates.
-// Annotating each array (e.g. `: Cpu[]`) makes the compiler check every entry
-// against the schema, so a typo in a socket or RAM type fails to compile.
+// Prices are approximate PHP; TDP values are estimates provided on the Part Specifications.
 
 import type { 
     Cpu, 

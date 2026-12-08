@@ -2,16 +2,21 @@
 //
 // Formal definition:
 //   Q  = { q0 (empty build), q1 (build in progress) }
-//   Σ  = { SELECT(category, part), REMOVE(category), CLEAR }
-//   Δ  = outputs { totalWatts, wattsDelta, requiredPsuWatts, psuStatus }
+//   Σ  = { SELECT(category, part), REMOVE(category), TOGGLE_CASE, CLEAR }
+//   Δ  = outputs { totalWatts, wattsDelta, requiredPsuWatts, psuStatus, previewMode }
 //   q0 = empty build
-//   δ  = SELECT -> q1
-//        REMOVE -> q0 if no part is left, otherwise q1
-//        CLEAR  -> q0
+//   δ  = SELECT      -> q1
+//        REMOVE      -> q0 if nothing is left, otherwise q1
+//        TOGGLE_CASE -> q0 if nothing is left, otherwise q1
+//                       ("I already own a case" counts as a filled slot)
+//        CLEAR       -> q0
 //   λ  = computed on the transition from the build before and after it, so the output
 //        depends on the input as well as the state (that is what makes it a Mealy
-//        machine). Example: SELECT of a CPU and REMOVE of that CPU print opposite
-//        wattsDelta values, even though both start from the same state.
+//        machine). Examples:
+//          - SELECT of a CPU and REMOVE of that CPU print opposite wattsDelta values,
+//            even though both start from the same state.
+//          - TOGGLE_CASE flips previewMode between "case" and "boxes"; no other
+//            input changes it.
 //
 // The state also carries the current build, which is the data the outputs are computed from.
 
@@ -34,9 +39,13 @@ export interface MealyState {
 export type MealyInput =
   | { type: "SELECT"; category: Category; part: Part }
   | { type: "REMOVE"; category: Category }
+  | { type: "TOGGLE_CASE" }
   | { type: "CLEAR" };
 
 export type PsuStatus = "none" | "ok" | "low";
+
+/** case = parts shown inside a case; boxes = separate component boxes (user owns a case) */
+export type PreviewMode = "case" | "boxes";
 
 export interface MealyOutput {
   /** estimated draw of the whole build, in watts */
@@ -47,6 +56,8 @@ export interface MealyOutput {
   readonly requiredPsuWatts: number;
   /** none = no PSU picked yet, ok = covers the build, low = too weak */
   readonly psuStatus: PsuStatus;
+  /** how the visual build display should be drawn */
+  readonly previewMode: PreviewMode;
 }
 
 export interface MealyResult {
@@ -70,6 +81,7 @@ function outputFor(build: Build, wattsDelta: number): MealyOutput {
     requiredPsuWatts: requiredPsuWatts(build),
     psuStatus:
       build.psu === null ? "none" : psuSufficient(build) ? "ok" : "low",
+    previewMode: build.ownsCase ? "boxes" : "case",
   };
 }
 
@@ -93,6 +105,16 @@ export function mealyStep(state: MealyState, input: MealyInput): MealyResult {
     case "REMOVE":
       build = withPart(state.build, input.category, null);
       break;
+    case "TOGGLE_CASE": {
+      // Owning a case replaces any case the user had picked, so the two never coexist.
+      const ownsCase = !state.build.ownsCase;
+      build = {
+        ...state.build,
+        ownsCase,
+        case: ownsCase ? null : state.build.case,
+      };
+      break;
+    }
     case "CLEAR":
       build = EMPTY_BUILD;
       break;

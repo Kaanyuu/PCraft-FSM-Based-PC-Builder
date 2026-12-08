@@ -14,6 +14,8 @@ interface BuildSummaryProps {
   onSelectCategory: (category: Category) => void;
   /** Output of the Mealy machine after the latest change. */
   power: MealyOutput;
+  /** "I already own a case": the case row shows that instead of a part. */
+  ownsCase: boolean;
   /** DFA verdict: true when the build is complete and compatible. */
   valid: boolean;
   /** What the DFA found missing or in conflict (empty when valid). */
@@ -73,11 +75,11 @@ function BuildStatus({
         </p>
       ))}
       {missing.length > 0 && (
-        <p className="text-muted-foreground">
-          Still needed: {missingLabels.join(", ")}
+        <p className="text-red-500 font-semibold">
+          * Still needed: {missingLabels.join(", ")}
         </p>
       )}
-      {gpuIssue && <p className="text-muted-foreground">{gpuIssue.message}</p>}
+      {gpuIssue && <p className="text-red-500 font-semibold">* {gpuIssue.message}</p>}
     </div>
   );
 }
@@ -87,11 +89,14 @@ export function BuildSummary({
   active,
   onSelectCategory,
   power,
+  ownsCase,
   valid,
   issues,
   onQuotation,
 }: BuildSummaryProps) {
-  const selectedCount = CATEGORY_META.filter((c) => selection[c.id]).length;
+  const selectedCount = CATEGORY_META.filter(
+    (c) => selection[c.id] || (c.id === "case" && ownsCase),
+  ).length;
   const delta = power.wattsDelta;
 
   return (
@@ -119,6 +124,7 @@ export function BuildSummary({
       <ul className="mt-6 grid gap-x-10 sm:grid-cols-2">
         {CATEGORY_META.map(({ id, label, Icon }) => {
           const part = selection[id];
+          const owned = id === "case" && ownsCase;
           const isActive = id === active;
 
           return (
@@ -126,17 +132,20 @@ export function BuildSummary({
               <button
                 type="button"
                 onClick={() => onSelectCategory(id)}
+                disabled={owned}
                 aria-current={isActive ? "true" : undefined}
                 className={cn(
                   "-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-3 text-left outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring motion-reduce:transition-none",
-                  isActive ? "bg-accent" : "hover:bg-accent/60",
+                  isActive
+                    ? "bg-accent"
+                    : "hover:bg-accent/60 disabled:hover:bg-transparent",
                 )}
               >
                 <span
                   aria-hidden="true"
                   className={cn(
                     "grid size-10 shrink-0 place-items-center rounded-lg border",
-                    part
+                    part || owned
                       ? "border-primary/30 bg-card text-primary"
                       : "border-border bg-card text-muted-foreground",
                   )}
@@ -151,16 +160,24 @@ export function BuildSummary({
                   <span
                     className={cn(
                       "block truncate text-sm",
-                      part
+                      part || owned
                         ? "font-medium text-foreground"
                         : "font-semibold text-primary",
                     )}
                   >
-                    {part ? part.name : "Choose a component"}
+                    {owned
+                      ? "I already have a case"
+                      : part
+                        ? part.name
+                        : "Choose a component"}
                   </span>
                 </span>
 
-                {part ? (
+                {owned ? (
+                  <span className="text-[10px] font-bold tracking-widest text-muted-foreground">
+                    OWNED
+                  </span>
+                ) : part ? (
                   <span className="text-xs text-muted-foreground tabular-nums">
                     {formatPrice(part.price)}
                   </span>

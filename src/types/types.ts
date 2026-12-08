@@ -87,7 +87,7 @@ export interface Build {
     ownsCase: boolean;
 }
 
-// CONSTANT Starting build
+// Starting build
 export const EMPTY_BUILD: Build = {
   cpu: null,
   mobo: null,

@@ -1,15 +1,23 @@
-import { CATEGORY_META } from "@/constants/categoryMeta";
 import type { Category } from "@/types/types";
 import { cn } from "@/lib/utils";
+import { CATEGORY_META } from "@/constants/categoryMeta";
 
 interface CategoryNavProps {
   active: Category;
   /** true for every category that already has a part (case: or "I own a case"). */
   filled: Record<Category, boolean>;
   onSelect: (category: Category) => void;
+  ownsCase: boolean;
+  onToggleOwnsCase: () => void;
 }
 
-export function CategoryNav({ active, filled, onSelect }: CategoryNavProps) {
+export function CategoryNav({
+  active,
+  filled,
+  onSelect,
+  ownsCase,
+  onToggleOwnsCase,
+}: CategoryNavProps) {
   return (
     <nav
       aria-label="Build categories"
@@ -20,11 +28,15 @@ export function CategoryNav({ active, filled, onSelect }: CategoryNavProps) {
           {CATEGORY_META.map(({ id, label, Icon }, index) => {
             const isActive = id === active;
             const isFilled = filled[id];
+            const isOwned = id === "case" && ownsCase;
 
             return (
               <li
                 key={id}
-                className="flex flex-1 flex-col items-center pt-5 pb-8"
+                className={cn(
+                  "flex flex-1 flex-col items-center pt-5",
+                  id === "case" ? "pb-16" : "pb-8",
+                )}
               >
                 {/* Row height = circle height, so the connector lines sit at its centre */}
                 <div className="relative flex w-full items-center justify-center">
@@ -56,13 +68,20 @@ export function CategoryNav({ active, filled, onSelect }: CategoryNavProps) {
                     <button
                       type="button"
                       onClick={() => onSelect(id)}
+                      disabled={isOwned}
                       aria-current={isActive ? "step" : undefined}
-                      aria-label={isFilled ? `${label}, part selected` : label}
+                      aria-label={
+                        isOwned
+                          ? `${label}, you already own one`
+                          : isFilled
+                            ? `${label}, part selected`
+                            : label
+                      }
                       className={cn(
                         "relative flex size-full items-center justify-center rounded-full border outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring motion-reduce:transition-none",
                         isActive
                           ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/30"
-                          : "border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-primary",
+                          : "border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-border disabled:hover:text-muted-foreground",
                       )}
                     >
                       <Icon
@@ -93,6 +112,19 @@ export function CategoryNav({ active, filled, onSelect }: CategoryNavProps) {
                         {label}
                       </span>
                     </button>
+
+                    {/* "I own a case" under the Case label; it disables the button */}
+                    {id === "case" && (
+                      <label className="absolute top-full right-0 mt-9 flex cursor-pointer items-center gap-1.5 text-[11px] font-medium whitespace-nowrap text-muted-foreground select-none hover:text-foreground sm:right-auto sm:left-1/2 sm:-translate-x-1/2">
+                        <input
+                          type="checkbox"
+                          checked={ownsCase}
+                          onChange={onToggleOwnsCase}
+                          className="size-3.5 cursor-pointer accent-primary"
+                        />
+                        I own a case
+                      </label>
+                    )}
                   </div>
                 </div>
               </li>

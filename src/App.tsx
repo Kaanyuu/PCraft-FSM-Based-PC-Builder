@@ -3,6 +3,7 @@ import { CategoryNav } from "@/CategoryNav";
 import { ComponentPanel } from "@/ComponentPanel";
 import { BuildSummary } from "@/BuildSummary";
 import { findPart, buildToSelection, toOption } from "@/catalogOptions";
+import { CATEGORY_META } from "@/constants/categoryMeta";
 import type { PartOption } from "@/partOption";
 import { useMemo, useState } from "react";
 import type { Category } from "./types/types";
@@ -30,6 +31,8 @@ function App() {
   // compatible build. It gates the quotation button.
   const dfa = useMemo(() => validateBuild(build), [build]);
 
+  const filled = filledCategories(build);
+
   // Switching category resets the search, like the Moore machine's SET_CATEGORY input.
   const selectCategory = (category: Category) => {
     setActive(category);
@@ -55,6 +58,16 @@ function App() {
     if (part) send({ type: "SELECT", category: active, part });
   };
 
+  // "I own a case" disables the Case step, so if its panel is open when the box gets
+  // checked, move to the first category that still needs a part.
+  const toggleOwnsCase = () => {
+    if (!build.ownsCase && active === "case") {
+      const next = CATEGORY_META.find((c) => c.id !== "case" && !filled[c.id]);
+      selectCategory(next?.id ?? "cpu");
+    }
+    send({ type: "TOGGLE_CASE" });
+  };
+
   // TODO: open the quotation view. The button only enables when the DFA accepts the build.
   const openQuotation = () => {};
 
@@ -67,8 +80,10 @@ function App() {
 
       <CategoryNav
         active={active}
-        filled={filledCategories(build)}
+        filled={filled}
         onSelect={selectCategory}
+        ownsCase={build.ownsCase}
+        onToggleOwnsCase={toggleOwnsCase}
       />
 
       <main className="mx-auto max-w-378 px-4 py-6 sm:px-8 lg:px-11">
@@ -86,6 +101,7 @@ function App() {
             active={active}
             onSelectCategory={selectCategory}
             power={mealy.output}
+            ownsCase={build.ownsCase}
             valid={dfa.valid}
             issues={dfa.issues}
             onQuotation={dfa.valid ? openQuotation : undefined}

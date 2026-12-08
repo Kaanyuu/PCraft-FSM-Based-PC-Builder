@@ -2,16 +2,18 @@ import { Header } from "@/Header.tsx";
 import { CategoryNav } from "@/CategoryNav";
 import { ComponentPanel } from "@/ComponentPanel";
 import { BuildSummary } from "@/BuildSummary";
-import { findPart, buildToSelection, toOption } from "@/catalogOptions";
+import { QuotationDialog } from "@/quotation/QuotationDialog";
 import { CATEGORY_META } from "@/constants/categoryMeta";
+import { findPart, buildToSelection, toOption } from "@/catalogOptions";
 import type { PartOption } from "@/partOption";
 import { useMemo, useState } from "react";
-import type { Category } from "./types/types";
+import type { Category } from "@/types/types";
 import { CATALOG } from "@/types/catalog.types";
 import { filledCategories, selectedCount } from "@/types/rules";
 import { createMooreMachine } from "@/machines/moore";
 import { MEALY_START, mealyStep, type MealyInput } from "@/machines/mealy";
 import { validateBuild } from "@/machines/dfa";
+import { buildQuotation, type Quotation } from "@/quotation/buildQuotation";
 
 // One Moore machine for the whole app (its search trie is built once from the catalog).
 const moore = createMooreMachine(CATALOG);
@@ -32,6 +34,19 @@ function App() {
   const dfa = useMemo(() => validateBuild(build), [build]);
 
   const filled = filledCategories(build);
+
+  // Quotation modal. The quotation is a snapshot taken when the button is clicked, so its
+  // reference number and date stay fixed while the modal is open. `quotation` is kept after
+  // closing so the modal can finish its exit animation.
+  const [quotation, setQuotation] = useState<Quotation | null>(null);
+  const [quotationOpen, setQuotationOpen] = useState(false);
+
+  const openQuotation = () => {
+    const snapshot = buildQuotation(build); // null only for an invalid build, which the button prevents
+    if (!snapshot) return;
+    setQuotation(snapshot);
+    setQuotationOpen(true);
+  };
 
   // Switching category resets the search, like the Moore machine's SET_CATEGORY input.
   const selectCategory = (category: Category) => {
@@ -67,9 +82,6 @@ function App() {
     }
     send({ type: "TOGGLE_CASE" });
   };
-
-  // TODO: open the quotation view. The button only enables when the DFA accepts the build.
-  const openQuotation = () => {};
 
   return (
     <>
@@ -108,6 +120,13 @@ function App() {
           />
         </div>
       </main>
+
+      <QuotationDialog
+        quotation={quotation}
+        open={quotationOpen}
+        onOpenChange={setQuotationOpen}
+        // onDownloadPdf is passed later, when PDF export exists
+      />
     </>
   );
 }

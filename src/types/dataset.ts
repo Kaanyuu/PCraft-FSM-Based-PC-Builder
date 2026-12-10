@@ -350,7 +350,7 @@ export const STORAGES: Storage[] = [
     kind: "SSD",
     capacityGB: 500,
     tdp: 5,
-    price: 1900,
+    price: 5600,
     img: "/img/storage/nv2-500.png",
   },
   {
@@ -359,7 +359,7 @@ export const STORAGES: Storage[] = [
     kind: "SSD",
     capacityGB: 1000,
     tdp: 6,
-    price: 3500,
+    price: 10500,
     img: "/img/storage/p3-1tb.png",
   },
   {
@@ -368,7 +368,7 @@ export const STORAGES: Storage[] = [
     kind: "SSD",
     capacityGB: 1000,
     tdp: 4,
-    price: 5200,
+    price: 11100,
     img: "/img/storage/870evo-1tb.png",
   },
   {
@@ -386,7 +386,7 @@ export const STORAGES: Storage[] = [
     kind: "HDD",
     capacityGB: 2000,
     tdp: 7,
-    price: 3300,
+    price: 4300,
     img: "/img/storage/barracuda-2tb.png",
   },
   {
@@ -395,7 +395,7 @@ export const STORAGES: Storage[] = [
     kind: "SSD",
     capacityGB: 1000,
     tdp: 5,
-    price: 4200,
+    price: 12000,
     img: "/img/storage/sn770-1tb.png",
   },
   {
@@ -404,7 +404,7 @@ export const STORAGES: Storage[] = [
     kind: "SSD",
     capacityGB: 1000,
     tdp: 6,
-    price: 5200,
+    price: 13000,
     img: "/img/storage/990evo-1tb.png",
   },
   {
@@ -413,7 +413,7 @@ export const STORAGES: Storage[] = [
     kind: "SSD",
     capacityGB: 1000,
     tdp: 5,
-    price: 3500,
+    price: 10500,
     img: "/img/storage/mp44l-1tb.png",
   },
   {
@@ -422,7 +422,7 @@ export const STORAGES: Storage[] = [
     kind: "SSD",
     capacityGB: 1000,
     tdp: 4,
-    price: 4800,
+    price: 10300,
     img: "/img/storage/mx500-1tb.png",
   },
   {
@@ -444,7 +444,7 @@ export const GPUS: Gpu[] = [
     brand: "NVIDIA",
     vramGB: 4,
     tdp: 75,
-    price: 9000,
+    price: 8000,
     img: "/img/gpu/gtx1650.png",
   },
   {

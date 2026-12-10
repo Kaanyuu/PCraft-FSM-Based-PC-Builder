@@ -23,6 +23,7 @@ interface ComponentPanelProps {
   onNext?: () => void;
   canGoPrevious?: boolean;
   canGoNext?: boolean;
+  stepError?: string | null;
   /** Optional: pass these once the search is wired up. */
   searchValue?: string;
   onSearchChange?: (value: string) => void;
@@ -111,6 +112,7 @@ export function ComponentPanel({
   onNext,
   canGoPrevious = false,
   canGoNext = false,
+  stepError,
   searchValue,
   onSearchChange,
 }: ComponentPanelProps) {
@@ -160,6 +162,15 @@ export function ComponentPanel({
             {String(options.length).padStart(2, "0")} options
           </span>
         </div>
+
+        {stepError && (
+          <p
+            role="alert"
+            className="mt-2 text-right text-xs font-semibold text-destructive"
+          >
+            {stepError}
+          </p>
+        )}
       </div>
 
       <label className="mt-6 flex h-12 items-center gap-3 rounded-xl border border-border bg-muted px-4 text-muted-foreground focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/40">

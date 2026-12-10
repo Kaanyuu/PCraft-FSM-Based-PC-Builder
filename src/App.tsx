@@ -9,7 +9,7 @@ import type { PartOption } from "@/partOption";
 import { useMemo, useState } from "react";
 import type { Category } from "./types/types";
 import { CATALOG } from "@/types/catalog.types";
-import { filledCategories, selectedCount } from "@/types/rules";
+import { filledCategories, needsGPU, selectedCount } from "@/types/rules";
 import { createMooreMachine } from "@/machines/moore";
 import { MEALY_START, mealyStep, type MealyInput } from "@/machines/mealy";
 import { validateBuild } from "@/machines/dfa";
@@ -22,6 +22,7 @@ const moore = createMooreMachine(CATALOG);
 function App() {
   const [active, setActive] = useState<Category>("cpu");
   const [query, setQuery] = useState("");
+  const [stepError, setStepError] = useState<string | null>(null);
 
   // Mealy machine: its state holds the build, and every transition also produces
   // the live power output. This is the single source of truth for the build.
@@ -63,6 +64,7 @@ function App() {
   const moveToStep = (category: Category) => {
     setActive(category);
     setQuery("");
+    setStepError(null);
   };
 
   const handlePrevious = () => {
@@ -72,6 +74,16 @@ function App() {
 
   const handleNext = () => {
     if (!canGoNext) return;
+
+    const currentMeta = CATEGORY_META.find((c) => c.id === active)!;
+    const isGpuOptional =
+      active === "gpu" && build.cpu !== null && !needsGPU(build.cpu);
+
+    if (!filled[active] && !isGpuOptional) {
+      setStepError(`Please select a ${currentMeta.label} first.`);
+      return;
+    }
+
     moveToStep(stepOrder[activeIndex + 1]);
   };
 
@@ -96,7 +108,10 @@ function App() {
       return;
     }
     const part = findPart(active, option.id);
-    if (part) send({ type: "SELECT", category: active, part });
+    if (part) {
+      send({ type: "SELECT", category: active, part });
+      setStepError(null);
+    }
   };
 
   // "I own a case" disables the Case step, so if its panel is open when the box gets
@@ -105,6 +120,8 @@ function App() {
     if (!build.ownsCase && active === "case") {
       const next = CATEGORY_META.find((c) => c.id !== "case" && !filled[c.id]);
       moveToStep(next?.id ?? "cpu");
+    } else {
+      setStepError(null);
     }
     send({ type: "TOGGLE_CASE" });
   };
@@ -134,6 +151,7 @@ function App() {
             onNext={handleNext}
             canGoPrevious={canGoPrevious}
             canGoNext={canGoNext}
+            stepError={stepError}
             searchValue={query}
             onSearchChange={setQuery}
           />

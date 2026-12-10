@@ -1,5 +1,5 @@
-
 import { useState } from "react";
+import { Cpu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -20,12 +20,14 @@ interface HeaderProps {
   /* Total slots: CPU, mobo, RAM, storage, GPU, PSU, case. */
   totalCount?: number;
   onClearBuild: () => void;
+  onOpenSimulator?: () => void;
 }
 
 export function Header({
   selectedCount,
   totalCount = 7,
   onClearBuild,
+  onOpenSimulator,
 }: HeaderProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const hasParts = selectedCount > 0;
@@ -54,8 +56,8 @@ export function Header({
           FSM-Based PC Builder
         </span>
 
-        {/* Build status + clear */}
-        <div className="ml-auto flex items-center gap-3 sm:gap-6">
+        {/* Build status + simulator + clear */}
+        <div className="ml-auto flex items-center gap-2.5 sm:gap-4">
           <p
             role="status"
             aria-live="polite"
@@ -74,6 +76,19 @@ export function Header({
             <span className="hidden sm:inline">Parts selected</span>
             <span className="sr-only sm:hidden">parts selected</span>
           </p>
+
+          {onOpenSimulator && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onOpenSimulator}
+              className="gap-1.5 text-[11px] font-semibold tracking-[0.12em] uppercase"
+            >
+              <Cpu className="size-3.5" aria-hidden="true" />
+              Simulate FSMs
+            </Button>
+          )}
 
           <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
             <AlertDialogTrigger

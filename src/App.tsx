@@ -3,6 +3,10 @@ import { CategoryNav } from "@/CategoryNav";
 import { ComponentPanel } from "@/ComponentPanel";
 import { BuildSummary } from "@/BuildSummary";
 import { QuotationDialog } from "@/quotation/QuotationDialog";
+import {
+  MachineSimulatorDialog,
+  type MealyLogEntry,
+} from "@/simulator/MachineSim";
 import { CATEGORY_META } from "@/constants/categoryMeta";
 import { findPart, buildToSelection, toOption } from "@/catalogOptions";
 import type { PartOption } from "@/partOption";
@@ -24,6 +28,19 @@ import { downloadQuotationPdf } from "@/quotation/quotationPdf";
 // One Moore machine for the whole app (its search trie is built once from the catalog).
 const moore = createMooreMachine(CATALOG);
 
+function formatInputLabel(input: MealyInput): string {
+  switch (input.type) {
+    case "SELECT":
+      return `SELECT(${input.category}, ${input.part.name})`;
+    case "REMOVE":
+      return `REMOVE(${input.category})`;
+    case "TOGGLE_CASE":
+      return "TOGGLE_CASE";
+    case "CLEAR":
+      return "CLEAR";
+  }
+}
+
 function App() {
   const [active, setActive] = useState<Category>("cpu");
   const [query, setQuery] = useState("");
@@ -33,16 +50,32 @@ function App() {
   // the live power output. This is the single source of truth for the build.
   const [mealy, setMealy] = useState(MEALY_START);
   const build = mealy.state.build;
-  const send = (input: MealyInput) =>
-    setMealy((prev) => mealyStep(prev.state, input));
 
   const [prevPrice, setPrevPrice] = useState(0);
   const currentTotalPrice = useMemo(() => totalPrice(build), [build]);
   const priceDelta = currentTotalPrice - prevPrice;
 
+  const [mealyLogs, setMealyLogs] = useState<MealyLogEntry[]>([]);
+
   const commitBuild = (input: MealyInput) => {
     setPrevPrice(totalPrice(build));
-    send(input);
+    setMealy((prev) => {
+      const next = mealyStep(prev.state, input);
+      setMealyLogs((logs) => [
+        {
+          id: Date.now() + Math.random(),
+          fromPhase: prev.state.phase,
+          inputLabel: formatInputLabel(input),
+          toPhase: next.state.phase,
+          wattsDelta: next.output.wattsDelta,
+          totalWatts: next.output.totalWatts,
+          psuStatus: next.output.psuStatus,
+          previewMode: next.output.previewMode,
+        },
+        ...logs.slice(0, 19),
+      ]);
+      return next;
+    });
   };
 
   // DFA: reads the build as a fixed input string and accepts only a complete,
@@ -56,6 +89,7 @@ function App() {
   // closing so the modal can finish its exit animation.
   const [quotation, setQuotation] = useState<Quotation | null>(null);
   const [quotationOpen, setQuotationOpen] = useState(false);
+  const [simulatorOpen, setSimulatorOpen] = useState(false);
 
   const openQuotation = () => {
     const snapshot = buildQuotation(build); // null only for an invalid build, which the button prevents
@@ -137,6 +171,7 @@ function App() {
       <Header
         selectedCount={selectedCount(build)}
         onClearBuild={handleClearBuild}
+        onOpenSimulator={() => setSimulatorOpen(true)}
       />
 
       <CategoryNav
@@ -183,6 +218,20 @@ function App() {
         onDownloadPdf={
           quotation ? () => downloadQuotationPdf(quotation) : undefined
         }
+      />
+
+      <MachineSimulatorDialog
+        open={simulatorOpen}
+        onOpenChange={setSimulatorOpen}
+        build={build}
+        activeCategory={active}
+        searchQuery={query}
+        filteredCount={options.length}
+        filteredNames={options.map((o) => o.name)}
+        dfa={dfa}
+        mealy={mealy}
+        mealyLogs={mealyLogs}
+        onTriggerMealy={commitBuild}
       />
     </>
   );

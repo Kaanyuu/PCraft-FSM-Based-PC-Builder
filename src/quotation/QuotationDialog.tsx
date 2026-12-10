@@ -19,11 +19,12 @@ interface QuotationDialogProps {
   quotation: Quotation | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Pass this once PDF export exists; the button is hidden until then. */
-  onDownloadPdf?: () => void;
+  /** Builds and downloads the PDF. The button is hidden when this is not passed. */
+  onDownloadPdf?: () => void | Promise<void>;
 }
 
 type CopyState = "idle" | "copied" | "error";
+type PdfState = "idle" | "working" | "error";
 
 export function QuotationDialog({
   quotation,
@@ -32,6 +33,7 @@ export function QuotationDialog({
   onDownloadPdf,
 }: QuotationDialogProps) {
   const [copyState, setCopyState] = useState<CopyState>("idle");
+  const [pdfState, setPdfState] = useState<PdfState>("idle");
   const timer = useRef<number | undefined>(undefined);
 
   // Clear the "Copied" reset timer if the dialog unmounts
@@ -53,6 +55,16 @@ export function QuotationDialog({
     }
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setCopyState("idle"), 2000);
+  }
+
+  async function downloadPdf() {
+    setPdfState("working");
+    try {
+      await onDownloadPdf?.();
+      setPdfState("idle");
+    } catch {
+      setPdfState("error");
+    }
   }
 
   return (
@@ -144,9 +156,18 @@ export function QuotationDialog({
             Back to editing
           </Button>
           {onDownloadPdf && (
-            <Button variant="outline" onClick={onDownloadPdf} className="gap-2">
+            <Button
+              variant="outline"
+              onClick={downloadPdf}
+              disabled={pdfState === "working"}
+              className="gap-2"
+            >
               <Download className="size-4" aria-hidden="true" />
-              Download PDF
+              {pdfState === "working"
+                ? "Preparing PDF..."
+                : pdfState === "error"
+                  ? "Couldn't create PDF, try again"
+                  : "Download PDF"}
             </Button>
           )}
           <Button onClick={copy} className="gap-2">

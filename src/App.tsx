@@ -7,13 +7,14 @@ import { CATEGORY_META } from "@/constants/categoryMeta";
 import { findPart, buildToSelection, toOption } from "@/catalogOptions";
 import type { PartOption } from "@/partOption";
 import { useMemo, useState } from "react";
-import type { Category } from "@/types/types";
+import type { Category } from "./types/types";
 import { CATALOG } from "@/types/catalog.types";
 import { filledCategories, selectedCount } from "@/types/rules";
 import { createMooreMachine } from "@/machines/moore";
 import { MEALY_START, mealyStep, type MealyInput } from "@/machines/mealy";
 import { validateBuild } from "@/machines/dfa";
 import { buildQuotation, type Quotation } from "@/quotation/buildQuotation";
+import { downloadQuotationPdf } from "@/quotation/quotationPdf";
 
 // One Moore machine for the whole app (its search trie is built once from the catalog).
 const moore = createMooreMachine(CATALOG);
@@ -125,7 +126,9 @@ function App() {
         quotation={quotation}
         open={quotationOpen}
         onOpenChange={setQuotationOpen}
-        // onDownloadPdf is passed later, when PDF export exists
+        onDownloadPdf={
+          quotation ? () => downloadQuotationPdf(quotation) : undefined
+        }
       />
     </>
   );

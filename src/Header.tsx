@@ -22,25 +22,6 @@ interface HeaderProps {
   onClearBuild: () => void;
 }
 
-function LogoMark({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      <path
-        d="M16 2.5 29.5 16 16 29.5 2.5 16Z"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path d="M16 9.5 22.5 16 16 22.5 9.5 16Z" fill="currentColor" />
-    </svg>
-  );
-}
-
 export function Header({
   selectedCount,
   totalCount = 7,
@@ -59,7 +40,7 @@ export function Header({
           href="/"
           className="flex shrink-0 items-center gap-2.5 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
         >
-          <LogoMark className="size-7 text-primary" />
+          <img src="/LOGO.png" alt="PCraft Logo" className="size-15" />
           <span className="font-display text-xl font-extrabold tracking-tight text-foreground">
             PCraft
           </span>

@@ -49,10 +49,35 @@ function App() {
     setQuotationOpen(true);
   };
 
-  // Switching category resets the search, like the Moore machine's SET_CATEGORY input.
-  const selectCategory = (category: Category) => {
+  const stepOrder = useMemo(
+    () =>
+      CATEGORY_META.map((c) => c.id).filter(
+        (id) => !(id === "case" && build.ownsCase),
+      ),
+    [build.ownsCase],
+  );
+  const activeIndex = stepOrder.indexOf(active);
+  const canGoPrevious = activeIndex > 0;
+  const canGoNext = activeIndex >= 0 && activeIndex < stepOrder.length - 1;
+
+  const moveToStep = (category: Category) => {
     setActive(category);
     setQuery("");
+  };
+
+  const handlePrevious = () => {
+    if (!canGoPrevious) return;
+    moveToStep(stepOrder[activeIndex - 1]);
+  };
+
+  const handleNext = () => {
+    if (!canGoNext) return;
+    moveToStep(stepOrder[activeIndex + 1]);
+  };
+
+  const handleClearBuild = () => {
+    send({ type: "CLEAR" });
+    moveToStep("cpu");
   };
 
   // Moore machine: the state is (category, query, build); its output is the list to show.
@@ -79,7 +104,7 @@ function App() {
   const toggleOwnsCase = () => {
     if (!build.ownsCase && active === "case") {
       const next = CATEGORY_META.find((c) => c.id !== "case" && !filled[c.id]);
-      selectCategory(next?.id ?? "cpu");
+      moveToStep(next?.id ?? "cpu");
     }
     send({ type: "TOGGLE_CASE" });
   };
@@ -88,13 +113,12 @@ function App() {
     <>
       <Header
         selectedCount={selectedCount(build)}
-        onClearBuild={() => send({ type: "CLEAR" })}
+        onClearBuild={handleClearBuild}
       />
 
       <CategoryNav
         active={active}
         filled={filled}
-        onSelect={selectCategory}
         ownsCase={build.ownsCase}
         onToggleOwnsCase={toggleOwnsCase}
       />
@@ -106,13 +130,16 @@ function App() {
             options={options}
             selectedId={build[active]?.id ?? null}
             onToggle={toggle}
+            onPrevious={handlePrevious}
+            onNext={handleNext}
+            canGoPrevious={canGoPrevious}
+            canGoNext={canGoNext}
             searchValue={query}
             onSearchChange={setQuery}
           />
           <BuildSummary
             selection={buildToSelection(build)}
             active={active}
-            onSelectCategory={selectCategory}
             power={mealy.output}
             ownsCase={build.ownsCase}
             valid={dfa.valid}

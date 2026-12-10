@@ -1,14 +1,17 @@
-import { 
-    Check, 
-    Plus, 
-    Search, 
-    type LucideIcon 
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Search,
+  type LucideIcon,
 } from "lucide-react";
 import type { Category } from "@/types/types.ts";
 import { formatPrice } from "@/formatPrice.ts";
 import { cn } from "@/lib/utils";
 import { CATEGORY_META } from "@/constants/categoryMeta.ts";
 import type { PartOption } from "@/partOption.ts";
+import { Button } from "@/components/ui/button";
 
 interface ComponentPanelProps {
   category: Category;
@@ -16,6 +19,10 @@ interface ComponentPanelProps {
   selectedId: string | null;
   /** Called when a card is clicked (the parent decides select vs. deselect). */
   onToggle: (option: PartOption) => void;
+  onPrevious?: () => void;
+  onNext?: () => void;
+  canGoPrevious?: boolean;
+  canGoNext?: boolean;
   /** Optional: pass these once the search is wired up. */
   searchValue?: string;
   onSearchChange?: (value: string) => void;
@@ -100,6 +107,10 @@ export function ComponentPanel({
   options,
   selectedId,
   onToggle,
+  onPrevious,
+  onNext,
+  canGoPrevious = false,
+  canGoNext = false,
   searchValue,
   onSearchChange,
 }: ComponentPanelProps) {
@@ -107,21 +118,48 @@ export function ComponentPanel({
 
   return (
     <section aria-labelledby="component-panel-title" className="p-5 sm:p-8">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[10px] font-bold tracking-[0.18em] text-primary uppercase">
-            Select component
-          </p>
+      <div>
+        <p className="text-[10px] font-bold tracking-[0.18em] text-primary uppercase">
+          Select component
+        </p>
+
+        <div className="mt-3 flex items-center justify-between gap-3">
           <h2
             id="component-panel-title"
-            className="mt-3 font-display text-2xl font-extrabold tracking-tight text-foreground"
+            className="font-display text-2xl font-extrabold tracking-tight text-foreground"
           >
             {meta.title}
           </h2>
+
+          <div className="ml-auto flex items-center gap-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onPrevious}
+              disabled={!canGoPrevious}
+              className="h-7 gap-1 px-2.5 text-[11px] font-semibold"
+            >
+              <ChevronLeft className="size-3.5" aria-hidden="true" />
+              Prev
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onNext}
+              disabled={!canGoNext}
+              className="h-7 gap-1 px-2.5 text-[11px] font-semibold"
+            >
+              Next
+              <ChevronRight className="size-3.5" aria-hidden="true" />
+            </Button>
+          </div>
+
+          <span className="text-[10px] tracking-widest text-muted-foreground uppercase tabular-nums">
+            {String(options.length).padStart(2, "0")} options
+          </span>
         </div>
-        <span className="pt-1 text-[10px] tracking-widest text-muted-foreground uppercase tabular-nums">
-          {String(options.length).padStart(2, "0")} options
-        </span>
       </div>
 
       <label className="mt-6 flex h-12 items-center gap-3 rounded-xl border border-border bg-muted px-4 text-muted-foreground focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/40">

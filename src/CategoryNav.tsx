@@ -6,7 +6,6 @@ interface CategoryNavProps {
   active: Category;
   /** true for every category that already has a part (case: or "I own a case"). */
   filled: Record<Category, boolean>;
-  onSelect: (category: Category) => void;
   ownsCase: boolean;
   onToggleOwnsCase: () => void;
 }
@@ -14,13 +13,13 @@ interface CategoryNavProps {
 export function CategoryNav({
   active,
   filled,
-  onSelect,
   ownsCase,
   onToggleOwnsCase,
 }: CategoryNavProps) {
   return (
     <nav
-      aria-label="Build categories"
+      aria-label="Build progression"
+      aria-disabled="true"
       className="border-b border-border bg-card"
     >
       <div className="mx-auto max-w-378 overflow-x-auto px-4 sm:px-8 lg:px-11">
@@ -65,10 +64,7 @@ export function CategoryNav({
                       {String(index + 1).padStart(2, "0")}
                     </span>
 
-                    <button
-                      type="button"
-                      onClick={() => onSelect(id)}
-                      disabled={isOwned}
+                    <div
                       aria-current={isActive ? "step" : undefined}
                       aria-label={
                         isOwned
@@ -78,10 +74,12 @@ export function CategoryNav({
                             : label
                       }
                       className={cn(
-                        "relative flex size-full items-center justify-center rounded-full border outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring motion-reduce:transition-none",
+                        "relative flex size-full items-center justify-center rounded-full border select-none",
                         isActive
                           ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/30"
-                          : "border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-border disabled:hover:text-muted-foreground",
+                          : isOwned
+                            ? "border-border bg-card text-muted-foreground opacity-60"
+                            : "border-border bg-card text-muted-foreground",
                       )}
                     >
                       <Icon
@@ -98,7 +96,7 @@ export function CategoryNav({
                         />
                       )}
 
-                      {/* Label sits under the circle but is part of the button, so it is clickable */}
+                      {/* Label sits under the circle */}
                       <span
                         className={cn(
                           "absolute top-full left-1/2 mt-2.5 -translate-x-1/2 text-[11px] font-semibold tracking-[0.12em] whitespace-nowrap uppercase",
@@ -111,9 +109,9 @@ export function CategoryNav({
                       >
                         {label}
                       </span>
-                    </button>
+                    </div>
 
-                    {/* "I own a case" under the Case label; it disables the button */}
+                    {/* "I own a case" under the Case label */}
                     {id === "case" && (
                       <label className="absolute top-full right-0 mt-9 flex cursor-pointer items-center gap-1.5 text-[11px] font-medium whitespace-nowrap text-muted-foreground select-none hover:text-foreground sm:right-auto sm:left-1/2 sm:-translate-x-1/2">
                         <input

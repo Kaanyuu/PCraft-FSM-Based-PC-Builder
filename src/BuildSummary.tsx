@@ -11,7 +11,7 @@ import type { PartOption } from "@/partOption";
 interface BuildSummaryProps {
   selection: Partial<Record<Category, PartOption>>;
   active: Category;
-  onSelectCategory: (category: Category) => void;
+  onSelectCategory?: (category: Category) => void;
   /** Output of the Mealy machine after the latest change. */
   power: MealyOutput;
   /** "I already own a case": the case row shows that instead of a part. */
@@ -79,7 +79,9 @@ function BuildStatus({
           * Still needed: {missingLabels.join(", ")}
         </p>
       )}
-      {gpuIssue && <p className="text-red-500 font-semibold">* {gpuIssue.message}</p>}
+      {gpuIssue && (
+        <p className="text-red-500 font-semibold">* {gpuIssue.message}</p>
+      )}
     </div>
   );
 }
@@ -129,16 +131,19 @@ export function BuildSummary({
 
           return (
             <li key={id} className="border-b border-border">
-              <button
-                type="button"
-                onClick={() => onSelectCategory(id)}
-                disabled={owned}
+              <div
                 aria-current={isActive ? "true" : undefined}
+                onClick={
+                  onSelectCategory && !owned
+                    ? () => onSelectCategory(id)
+                    : undefined
+                }
                 className={cn(
-                  "-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-3 text-left outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring motion-reduce:transition-none",
-                  isActive
-                    ? "bg-accent"
-                    : "hover:bg-accent/60 disabled:hover:bg-transparent",
+                  "-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-3 text-left transition-colors motion-reduce:transition-none",
+                  isActive ? "bg-accent" : "",
+                  onSelectCategory && !owned
+                    ? "cursor-pointer hover:bg-accent/60"
+                    : "",
                 )}
               >
                 <span
@@ -186,7 +191,7 @@ export function BuildSummary({
                     ADD
                   </span>
                 )}
-              </button>
+              </div>
             </li>
           );
         })}

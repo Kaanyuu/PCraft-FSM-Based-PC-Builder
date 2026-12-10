@@ -83,8 +83,8 @@ function App() {
 
   const handlePrevious = () => {
     if (!canGoPrevious) return;
-    if (active === "mobo" && build.mobo !== null) {
-      commitBuild({ type: "REMOVE", category: "mobo" });
+    if (build[active] !== null) {
+      commitBuild({ type: "REMOVE", category: active });
     }
     moveToStep(stepOrder[activeIndex - 1]);
   };

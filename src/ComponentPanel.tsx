@@ -119,8 +119,11 @@ export function ComponentPanel({
   const meta = CATEGORY_META.find((c) => c.id === category)!;
 
   return (
-    <section aria-labelledby="component-panel-title" className="p-5 sm:p-8">
-      <div>
+    <section
+      aria-labelledby="component-panel-title"
+      className="flex flex-col p-5 sm:p-8 lg:min-h-0"
+    >
+      <div className="shrink-0">
         <p className="text-[10px] font-bold tracking-[0.18em] text-primary uppercase">
           Select component
         </p>
@@ -171,39 +174,41 @@ export function ComponentPanel({
             {stepError}
           </p>
         )}
+
+        <label className="mt-6 flex h-12 items-center gap-3 rounded-xl border border-border bg-muted px-4 text-muted-foreground focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/40">
+          <Search className="size-4 shrink-0" aria-hidden="true" />
+          <input
+            type="search"
+            value={searchValue}
+            onChange={(e) => onSearchChange?.(e.target.value)}
+            placeholder={`Search ${meta.title.toLowerCase()}...`}
+            aria-label={`Search ${meta.title.toLowerCase()}`}
+            className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+          />
+        </label>
       </div>
 
-      <label className="mt-6 flex h-12 items-center gap-3 rounded-xl border border-border bg-muted px-4 text-muted-foreground focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/40">
-        <Search className="size-4 shrink-0" aria-hidden="true" />
-        <input
-          type="search"
-          value={searchValue}
-          onChange={(e) => onSearchChange?.(e.target.value)}
-          placeholder={`Search ${meta.title.toLowerCase()}...`}
-          aria-label={`Search ${meta.title.toLowerCase()}`}
-          className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-        />
-      </label>
-
-      {options.length === 0 ? (
-        <p className="mt-8 text-center text-sm text-muted-foreground">
-          {searchValue
-            ? `No parts match “${searchValue}”.`
-            : "No compatible parts for your current build. Try changing another part."}
-        </p>
-      ) : (
-        <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {options.map((option) => (
-            <PartCard
-              key={option.id}
-              option={option}
-              Icon={meta.Icon}
-              selected={option.id === selectedId}
-              onToggle={() => onToggle(option)}
-            />
-          ))}
-        </ul>
-      )}
+      <div className="mt-5 min-h-0 flex-1 pr-1 lg:overflow-y-auto">
+        {options.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            {searchValue
+              ? `No parts match “${searchValue}”.`
+              : "No compatible parts for your current build. Try changing another part."}
+          </p>
+        ) : (
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {options.map((option) => (
+              <PartCard
+                key={option.id}
+                option={option}
+                Icon={meta.Icon}
+                selected={option.id === selectedId}
+                onToggle={() => onToggle(option)}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

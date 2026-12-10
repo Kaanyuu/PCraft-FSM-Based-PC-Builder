@@ -9,7 +9,12 @@ import type { PartOption } from "@/partOption";
 import { useMemo, useState } from "react";
 import type { Category } from "./types/types";
 import { CATALOG } from "@/types/catalog.types";
-import { filledCategories, needsGPU, selectedCount } from "@/types/rules";
+import {
+  filledCategories,
+  needsGPU,
+  selectedCount,
+  totalPrice,
+} from "@/types/rules";
 import { createMooreMachine } from "@/machines/moore";
 import { MEALY_START, mealyStep, type MealyInput } from "@/machines/mealy";
 import { validateBuild } from "@/machines/dfa";
@@ -30,6 +35,15 @@ function App() {
   const build = mealy.state.build;
   const send = (input: MealyInput) =>
     setMealy((prev) => mealyStep(prev.state, input));
+
+  const [prevPrice, setPrevPrice] = useState(0);
+  const currentTotalPrice = useMemo(() => totalPrice(build), [build]);
+  const priceDelta = currentTotalPrice - prevPrice;
+
+  const commitBuild = (input: MealyInput) => {
+    setPrevPrice(totalPrice(build));
+    send(input);
+  };
 
   // DFA: reads the build as a fixed input string and accepts only a complete,
   // compatible build. It gates the quotation button.
@@ -88,7 +102,7 @@ function App() {
   };
 
   const handleClearBuild = () => {
-    send({ type: "CLEAR" });
+    commitBuild({ type: "CLEAR" });
     moveToStep("cpu");
   };
 
@@ -104,12 +118,12 @@ function App() {
   // Clicking the selected card removes it; clicking another card replaces it.
   const toggle = (option: PartOption) => {
     if (build[active]?.id === option.id) {
-      send({ type: "REMOVE", category: active });
+      commitBuild({ type: "REMOVE", category: active });
       return;
     }
     const part = findPart(active, option.id);
     if (part) {
-      send({ type: "SELECT", category: active, part });
+      commitBuild({ type: "SELECT", category: active, part });
       setStepError(null);
     }
   };
@@ -117,6 +131,7 @@ function App() {
   // "I own a case" disables the Case step, so if its panel is open when the box gets
   // checked, move to the first category that still needs a part.
   const toggleOwnsCase = () => {
+    setPrevPrice(totalPrice(build));
     if (!build.ownsCase && active === "case") {
       const next = CATEGORY_META.find((c) => c.id !== "case" && !filled[c.id]);
       moveToStep(next?.id ?? "cpu");
@@ -141,7 +156,7 @@ function App() {
       />
 
       <main className="mx-auto max-w-378 px-4 py-6 sm:px-8 lg:px-11">
-        <div className="grid overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-2">
+        <div className="grid overflow-hidden rounded-2xl border border-border bg-card lg:h-[calc(100vh-14rem)] lg:min-h-135 lg:grid-cols-2">
           <ComponentPanel
             category={active}
             options={options}
@@ -159,6 +174,8 @@ function App() {
             selection={buildToSelection(build)}
             active={active}
             power={mealy.output}
+            totalPrice={currentTotalPrice}
+            priceDelta={priceDelta}
             ownsCase={build.ownsCase}
             valid={dfa.valid}
             issues={dfa.issues}

@@ -14,6 +14,10 @@ interface BuildSummaryProps {
   onSelectCategory?: (category: Category) => void;
   /** Output of the Mealy machine after the latest change. */
   power: MealyOutput;
+  /** Total price of the current build in PHP. */
+  totalPrice: number;
+  /** Price added (+) or removed (-) by the latest build change in PHP. */
+  priceDelta?: number;
   /** "I already own a case": the case row shows that instead of a part. */
   ownsCase: boolean;
   /** DFA verdict: true when the build is complete and compatible. */
@@ -75,12 +79,12 @@ function BuildStatus({
         </p>
       ))}
       {missing.length > 0 && (
-        <p className="text-red-500 font-semibold">
+        <p className="font-semibold text-red-500">
           * Still needed: {missingLabels.join(", ")}
         </p>
       )}
       {gpuIssue && (
-        <p className="text-red-500 font-semibold">* {gpuIssue.message}</p>
+        <p className="font-semibold text-red-500">* {gpuIssue.message}</p>
       )}
     </div>
   );
@@ -91,6 +95,8 @@ export function BuildSummary({
   active,
   onSelectCategory,
   power,
+  totalPrice,
+  priceDelta = 0,
   ownsCase,
   valid,
   issues,
@@ -199,8 +205,35 @@ export function BuildSummary({
 
       <BuildStatus valid={valid} issues={issues} />
 
-      {/* Footer: live power draw, then the quotation button at the far right */}
+      {/* Footer: live price + power draw, then the quotation button at the far right */}
       <div className="mt-auto flex flex-wrap items-center justify-end gap-x-8 gap-y-4 pt-8">
+        <div className="text-right" role="status" aria-live="polite">
+          <p className="text-[10px] font-bold tracking-[0.18em] text-primary uppercase">
+            Estimated total
+          </p>
+          <p className="mt-1 flex items-baseline justify-end gap-1.5">
+            <span className="font-display text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
+              {formatPrice(totalPrice)}
+            </span>
+            {priceDelta !== 0 && (
+              <span
+                className={cn(
+                  "ml-1 text-xs font-semibold tabular-nums",
+                  priceDelta > 0 ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                {priceDelta > 0 ? "+" : "−"}
+                {formatPrice(Math.abs(priceDelta))}
+              </span>
+            )}
+          </p>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            {totalPrice === 0
+              ? "Add parts to estimate cost"
+              : "Itemized in final quotation"}
+          </p>
+        </div>
+
         <div className="text-right" role="status" aria-live="polite">
           <p className="text-[10px] font-bold tracking-[0.18em] text-primary uppercase">
             Estimated power

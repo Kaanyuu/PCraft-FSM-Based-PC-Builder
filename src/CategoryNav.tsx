@@ -7,15 +7,9 @@ interface CategoryNavProps {
   /** true for every category that already has a part (case: or "I own a case"). */
   filled: Record<Category, boolean>;
   ownsCase: boolean;
-  onToggleOwnsCase: () => void;
 }
 
-export function CategoryNav({
-  active,
-  filled,
-  ownsCase,
-  onToggleOwnsCase,
-}: CategoryNavProps) {
+export function CategoryNav({ active, filled, ownsCase }: CategoryNavProps) {
   return (
     <nav
       aria-label="Build progression"
@@ -32,10 +26,7 @@ export function CategoryNav({
             return (
               <li
                 key={id}
-                className={cn(
-                  "flex flex-1 flex-col items-center pt-5",
-                  id === "case" ? "pb-16" : "pb-8",
-                )}
+                className="flex flex-1 flex-col items-center pt-5 pb-8"
               >
                 {/* Row height = circle height, so the connector lines sit at its centre */}
                 <div className="relative flex w-full items-center justify-center">
@@ -110,19 +101,6 @@ export function CategoryNav({
                         {label}
                       </span>
                     </div>
-
-                    {/* "I own a case" under the Case label */}
-                    {id === "case" && (
-                      <label className="absolute top-full right-0 mt-9 flex cursor-pointer items-center gap-1.5 text-[11px] font-medium whitespace-nowrap text-muted-foreground select-none hover:text-foreground sm:right-auto sm:left-1/2 sm:-translate-x-1/2">
-                        <input
-                          type="checkbox"
-                          checked={ownsCase}
-                          onChange={onToggleOwnsCase}
-                          className="size-3.5 cursor-pointer accent-primary"
-                        />
-                        I own a case
-                      </label>
-                    )}
                   </div>
                 </div>
               </li>

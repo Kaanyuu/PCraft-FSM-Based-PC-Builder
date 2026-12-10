@@ -64,13 +64,7 @@ function App() {
     setQuotationOpen(true);
   };
 
-  const stepOrder = useMemo(
-    () =>
-      CATEGORY_META.map((c) => c.id).filter(
-        (id) => !(id === "case" && build.ownsCase),
-      ),
-    [build.ownsCase],
-  );
+  const stepOrder = useMemo(() => CATEGORY_META.map((c) => c.id), []);
   const activeIndex = stepOrder.indexOf(active);
   const canGoPrevious = activeIndex > 0;
   const canGoNext = activeIndex >= 0 && activeIndex < stepOrder.length - 1;
@@ -83,7 +77,9 @@ function App() {
 
   const handlePrevious = () => {
     if (!canGoPrevious) return;
-    if (build[active] !== null) {
+    if (active === "case" && build.ownsCase) {
+      commitBuild({ type: "TOGGLE_CASE" });
+    } else if (build[active] !== null) {
       commitBuild({ type: "REMOVE", category: active });
     }
     moveToStep(stepOrder[activeIndex - 1]);
@@ -131,17 +127,9 @@ function App() {
     }
   };
 
-  // "I own a case" disables the Case step, so if its panel is open when the box gets
-  // checked, move to the first category that still needs a part.
   const toggleOwnsCase = () => {
-    setPrevPrice(totalPrice(build));
-    if (!build.ownsCase && active === "case") {
-      const next = CATEGORY_META.find((c) => c.id !== "case" && !filled[c.id]);
-      moveToStep(next?.id ?? "cpu");
-    } else {
-      setStepError(null);
-    }
-    send({ type: "TOGGLE_CASE" });
+    commitBuild({ type: "TOGGLE_CASE" });
+    setStepError(null);
   };
 
   return (
@@ -155,7 +143,6 @@ function App() {
         active={active}
         filled={filled}
         ownsCase={build.ownsCase}
-        onToggleOwnsCase={toggleOwnsCase}
       />
 
       <main className="mx-auto max-w-378 px-4 py-6 sm:px-8 lg:px-11">
@@ -170,6 +157,8 @@ function App() {
             canGoPrevious={canGoPrevious}
             canGoNext={canGoNext}
             stepError={stepError}
+            ownsCase={build.ownsCase}
+            onToggleOwnsCase={toggleOwnsCase}
             searchValue={query}
             onSearchChange={setQuery}
           />

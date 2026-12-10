@@ -24,6 +24,8 @@ interface ComponentPanelProps {
   canGoPrevious?: boolean;
   canGoNext?: boolean;
   stepError?: string | null;
+  ownsCase?: boolean;
+  onToggleOwnsCase?: () => void;
   /** Optional: pass these once the search is wired up. */
   searchValue?: string;
   onSearchChange?: (value: string) => void;
@@ -33,21 +35,29 @@ interface PartCardProps {
   option: PartOption;
   Icon: LucideIcon;
   selected: boolean;
+  disabled?: boolean;
   onToggle: () => void;
 }
 
-function PartCard({ option, Icon, selected, onToggle }: PartCardProps) {
+function PartCard({
+  option,
+  Icon,
+  selected,
+  disabled = false,
+  onToggle,
+}: PartCardProps) {
   return (
     <li className="flex">
       <button
         type="button"
         aria-pressed={selected}
+        disabled={disabled}
         onClick={onToggle}
         className={cn(
           "group flex aspect-square w-full flex-col justify-between rounded-xl border p-3 text-left outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring motion-reduce:transition-none sm:p-4",
           selected
             ? "border-primary bg-accent"
-            : "border-border bg-card hover:border-primary/40 hover:bg-accent/50",
+            : "border-border bg-card hover:border-primary/40 hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border disabled:hover:bg-card",
         )}
       >
         {/* Top row: icon on the left, selected indicator on the right */}
@@ -113,10 +123,13 @@ export function ComponentPanel({
   canGoPrevious = false,
   canGoNext = false,
   stepError,
+  ownsCase = false,
+  onToggleOwnsCase,
   searchValue,
   onSearchChange,
 }: ComponentPanelProps) {
   const meta = CATEGORY_META.find((c) => c.id === category)!;
+  const isCaseStep = category === "case";
 
   return (
     <section
@@ -180,12 +193,37 @@ export function ComponentPanel({
           <input
             type="search"
             value={searchValue}
+            disabled={isCaseStep && ownsCase}
             onChange={(e) => onSearchChange?.(e.target.value)}
             placeholder={`Search ${meta.title.toLowerCase()}...`}
             aria-label={`Search ${meta.title.toLowerCase()}`}
-            className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
           />
         </label>
+
+        {isCaseStep && onToggleOwnsCase && (
+          <label
+            className={cn(
+              "mt-3 flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3 text-sm transition-colors select-none",
+              ownsCase
+                ? "border-primary bg-accent text-foreground"
+                : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+            )}
+          >
+            <span className="flex items-center gap-2.5 font-medium">
+              <input
+                type="checkbox"
+                checked={ownsCase}
+                onChange={onToggleOwnsCase}
+                className="size-4 cursor-pointer accent-primary"
+              />
+              I already own a case
+            </span>
+            <span className="text-[11px] font-semibold tracking-wider text-primary uppercase">
+              {ownsCase ? "Included" : "Skip case"}
+            </span>
+          </label>
+        )}
       </div>
 
       <div className="mt-5 min-h-0 flex-1 pr-1 lg:overflow-y-auto">
@@ -203,6 +241,7 @@ export function ComponentPanel({
                 option={option}
                 Icon={meta.Icon}
                 selected={option.id === selectedId}
+                disabled={isCaseStep && ownsCase}
                 onToggle={() => onToggle(option)}
               />
             ))}
